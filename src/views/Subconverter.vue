@@ -272,7 +272,7 @@ export default {
       // 配置选项
       options: {
         clientTypes: CLIENT_TYPES,
-        backendOptions: [{ value: "http://127.0.0.1:25500/sub?" }],
+        backendOptions: [{ label: "默认", value: "https://api.yang-nas.com:56161/sub?" }, { label: "本地自行搭建", value: "http://127.0.0.1:25500/sub?" }],
         remoteConfig: REMOTE_CONFIGS
       },
 
