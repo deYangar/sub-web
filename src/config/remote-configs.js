@@ -4,7 +4,7 @@ export const REMOTE_CONFIGS = [
     label: "universal",
     options: [
       {
-        label: "Yang自用",
+        label: "Yang自用 https://raw.githubusercontent.com/deYangar/Clash/main/Rule_MultiMode_LessStreaming.ini",
         value: "https://raw.githubusercontent.com/deYangar/Clash/main/Rule_MultiMode_LessStreaming.ini"
       }
     ]
