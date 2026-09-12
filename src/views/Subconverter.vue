@@ -35,12 +35,14 @@
                   </el-autocomplete>
                 </el-form-item>
                 <el-form-item label="远程配置:">
-                  <el-select v-model="form.remoteConfig" allow-create filterable placeholder="请选择" style="width: 100%">
-                    <el-option-group v-for="group in options.remoteConfig" :key="group.label" :label="group.label">
-                      <el-option v-for="item in group.options" :key="item.value" :label="item.label"
-                        :value="item.value"></el-option>
-                    </el-option-group>
-                  </el-select>
+                  <el-autocomplete style="width: 100%" v-model="form.remoteConfig"
+                    :fetch-suggestions="remoteConfigSearch" :trigger-on-focus="true"
+                    placeholder="选择预设或粘贴自定义配置链接（ini/yaml），GitHub 页面链接自动转为 raw 直链"
+                    @change="onRemoteConfigChange">
+                    <template #default="{ item }">
+                      <div>{{ item.label }}</div>
+                    </template>
+                  </el-autocomplete>
                 </el-form-item>
                 <el-form-item label="Include:">
                   <el-input v-model="form.includeRemarks" placeholder="节点名包含的关键字，支持正则" />
@@ -241,7 +243,7 @@ import { REMOTE_CONFIGS } from '@/config/remote-configs';
 
 // 导入Composables
 import { useSubscriptionForm, addCustomParam, saveSubUrl as saveSubscriptionUrl } from '@/composables/useSubscriptionForm';
-import { useSubscription } from '@/composables/useSubscription';
+import { useSubscription, normalizeRemoteConfigUrl } from '@/composables/useSubscription';
 import { useUrlParser } from '@/composables/useUrlParser';
 
 // 导入工具函数
@@ -529,6 +531,21 @@ export default {
     backendSearch(queryString, cb) {
       const results = this.backendSearchSuggestions(queryString, this.options.backendOptions);
       cb(results);
+    },
+
+    remoteConfigSearch(queryString, cb) {
+      const all = this.options.remoteConfig.reduce((acc, group) =>
+        acc.concat(group.options.map(o => ({ value: o.value, label: o.label }))), []);
+      const q = (queryString || '').toLowerCase();
+      const results = q
+        ? all.filter(o =>
+            o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q))
+        : all;
+      cb(results);
+    },
+
+    onRemoteConfigChange(value) {
+      this.form.remoteConfig = normalizeRemoteConfigUrl(value);
     },
 
     backendSearchSuggestions(queryString, backends) {

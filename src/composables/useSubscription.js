@@ -1,6 +1,19 @@
 import { validateForm } from '@/utils/validators';
 
 /**
+ * 规范化远程配置链接：GitHub 网页地址（blob/raw 前缀）转为 raw.githubusercontent.com 直链
+ * 网页地址抓下来是 HTML，后端解析不出规则
+ */
+export function normalizeRemoteConfigUrl(url) {
+  if (!url) return url;
+  const m = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+)$/);
+  if (m) {
+    return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + m[3];
+  }
+  return url;
+}
+
+/**
  * 订阅链接生成逻辑
  */
 export function useSubscription() {
@@ -79,7 +92,7 @@ export function useSubscription() {
 
     // 远程配置
     if (form.remoteConfig) {
-      params += "&config=" + encodeURIComponent(form.remoteConfig);
+      params += "&config=" + encodeURIComponent(normalizeRemoteConfigUrl(form.remoteConfig));
     }
 
     // 过滤参数
