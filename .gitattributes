@@ -1,0 +1,3 @@
+# Windows checkout 会把 LF 转 CRLF（core.autocrlf=true），CRLF 的 .sh 被
+# COPY 进 alpine 镜像后 busybox sh 执行报 not found（2026-12-04 NAS 实战）
+*.sh text eol=lf
