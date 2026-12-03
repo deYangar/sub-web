@@ -53,6 +53,15 @@
                 <el-form-item label="FileName:">
                   <el-input v-model="form.filename" placeholder="返回的订阅文件名" />
                 </el-form-item>
+                <el-form-item label="自定义UA:">
+                  <el-input v-model="form.diyua" placeholder="设置后端获取订阅链接时所用的自定义 User-Agent，留空走后端全局配置" />
+                </el-form-item>
+                <el-form-item label="远程设备:">
+                  <el-input v-model="form.devid" placeholder="用于设置 QuantumultX 的远程设备 ID" />
+                </el-form-item>
+                <el-form-item label="更新间隔:">
+                  <el-input v-model="form.interval" placeholder="托管配置更新间隔，单位为天" />
+                </el-form-item>
 
                 <el-form-item v-for="(param, i) in customParams" :key="i">
                   <template #label>
@@ -88,16 +97,31 @@
                         <el-checkbox :model-value="form.udp === true" @change="form.udp = $event">启用 UDP</el-checkbox>
                       </el-row>
                       <el-row>
-                        <el-checkbox v-model="form.appendType">节点类型</el-checkbox>
+                        <el-checkbox v-model="form.xudp">启用 XUDP</el-checkbox>
                       </el-row>
                       <el-row>
-                        <el-checkbox v-model="form.sort">排序节点</el-checkbox>
+                        <el-checkbox v-model="form.tfo">启用 TFO</el-checkbox>
                       </el-row>
                       <el-row>
-                        <el-checkbox v-model="form.fdn">过滤非法节点</el-checkbox>
+                        <el-checkbox v-model="form.appendType">插入节点类型</el-checkbox>
                       </el-row>
                       <el-row>
-                        <el-checkbox v-model="form.expand">规则展开</el-checkbox>
+                        <el-checkbox v-model="form.sort">基础节点排序</el-checkbox>
+                      </el-row>
+                      <el-row>
+                        <el-checkbox v-model="form.fdn">过滤不支持节点</el-checkbox>
+                      </el-row>
+                      <el-row>
+                        <el-checkbox v-model="form.expand">展开规则全文</el-checkbox>
+                      </el-row>
+                      <el-row>
+                        <el-checkbox v-model="form.tls13">开启TLS_1.3</el-checkbox>
+                      </el-row>
+                      <el-row>
+                        <el-checkbox v-model="form.diydns">开启私有化DNS</el-checkbox>
+                      </el-row>
+                      <el-row>
+                        <el-checkbox v-model="form.new_name">Clash新字段名</el-checkbox>
                       </el-row>
                     </el-popover>
                     <el-popover placement="bottom" trigger="click">
@@ -111,7 +135,10 @@
                         <el-checkbox v-model="form.tpl.clash.doh">Clash.DoH</el-checkbox>
                       </el-row>
                       <el-row>
-                        <el-checkbox v-model="form.insert">网易云</el-checkbox>
+                        <el-checkbox v-model="form.tpl.singbox.ipv6">SingBox-IPV6</el-checkbox>
+                      </el-row>
+                      <el-row>
+                        <el-checkbox v-model="form.insert">插入默认节点</el-checkbox>
                       </el-row>
                     </el-popover>
                     <el-popover placement="top-end" title="添加自定义转换参数" trigger="hover">

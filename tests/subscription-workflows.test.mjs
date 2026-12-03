@@ -112,6 +112,37 @@ test('Clash template flags and legacy names survive a round trip', () => {
   assert.equal(output.searchParams.get('new_name'), 'false')
 })
 
+test('new switches and fields survive a round trip', () => {
+  const result = parseUrl(importedUrl + '&xudp=true&tls13=true&diydns=false&dev_id=dev123&interval=172800&ua=clash.meta%2F1.19.0')
+  const output = new URL(makeUrl(result.form, '2', []))
+  assert.equal(output.searchParams.get('xudp'), 'true')
+  assert.equal(output.searchParams.get('tls13'), 'true')
+  assert.equal(output.searchParams.get('diydns'), 'false')
+  assert.equal(output.searchParams.get('dev_id'), 'dev123')
+  assert.equal(output.searchParams.get('interval'), '172800')
+  assert.equal(output.searchParams.get('ua'), 'clash.meta/1.19.0')
+})
+
+test('SingBox-IPV6 only applies to singbox target and defaults land in generated links', () => {
+  const clashForm = createSubscriptionForm()
+  Object.assign(clashForm, { sourceSubUrl: 'ss://example', clientType: 'clash' })
+  clashForm.tpl.singbox.ipv6 = true
+  assert.equal(new URL(makeUrl(clashForm, '2', [])).searchParams.has('singbox.ipv6'), false)
+
+  const singForm = createSubscriptionForm()
+  Object.assign(singForm, { sourceSubUrl: 'ss://example', clientType: 'singbox' })
+  singForm.tpl.singbox.ipv6 = true
+  const params = new URL(makeUrl(singForm, '2', [])).searchParams
+  assert.equal(params.get('singbox.ipv6'), '1')
+  assert.equal(params.get('ua'), 'clash.meta/1.19.0')
+  assert.equal(params.get('diydns'), 'true')
+})
+
+test('legacy diyua parameter imports as the custom UA field', () => {
+  const { form } = parseUrl(importedUrl + '&diyua=sing-box%2F1.9.0')
+  assert.equal(form.diyua, 'sing-box/1.9.0')
+})
+
 test('basic generation includes only source, target, version, and insert', () => {
   const form = createSubscriptionForm()
   Object.assign(form, { sourceSubUrl: 'ss://example', clientType: 'surge&ver=4', udp: true, remoteConfig: 'https://config.example/' })

@@ -18,7 +18,8 @@ const stringParams = {
   remoteConfig: 'config',
   excludeRemarks: 'exclude',
   includeRemarks: 'include',
-  filename: 'filename'
+  filename: 'filename',
+  devid: 'dev_id'
 }
 
 const booleanParams = {
@@ -28,7 +29,10 @@ const booleanParams = {
   scv: 'scv',
   fdn: 'fdn',
   expand: 'expand',
-  sort: 'sort'
+  sort: 'sort',
+  xudp: 'xudp',
+  tls13: 'tls13',
+  diydns: 'diydns'
 }
 
 export function createSubscriptionForm() {
@@ -52,9 +56,17 @@ export function createSubscriptionForm() {
     appendType: false,
     insert: false,
     new_name: true,
+    //自定义 UA：后端拉取订阅源时使用，空串则走后端全局配置
+    diyua: 'clash.meta/1.19.0',
+    devid: '',
+    interval: '',
+    xudp: false,
+    tls13: false,
+    diydns: true,
     tpl: {
       surge: { doh: false },
-      clash: { doh: false }
+      clash: { doh: false },
+      singbox: { ipv6: false }
     }
   }
 }
@@ -90,6 +102,10 @@ export function useSubscription(defaultBackend = '') {
         if (form.tpl.clash.doh) params.set('clash.doh', true)
         params.set('new_name', form.new_name)
       }
+      if (target === 'singbox' && form.tpl.singbox.ipv6) params.set('singbox.ipv6', '1')
+      //更新间隔按天填写，后端按秒接收
+      if (form.interval !== '' && !isNaN(Number(form.interval))) params.set('interval', Math.ceil(Number(form.interval) * 86400))
+      if (form.diyua.trim()) params.set('ua', form.diyua.trim())
       for (const { name, value } of customParams) {
         if (name && value !== null && value !== undefined) params.append(name, value)
       }
@@ -119,7 +135,8 @@ export function useSubscription(defaultBackend = '') {
 
     form.customBackend = url.origin + url.pathname + '?'
     const knownParams = new Set([
-      'target', 'url', 'insert', 'append_type', 'udp', 'surge.doh', 'clash.doh', 'new_name',
+      'target', 'url', 'insert', 'append_type', 'udp', 'surge.doh', 'clash.doh', 'new_name', 'singbox.ipv6',
+      'ua', 'diyua', 'interval',
       ...Object.values(stringParams), ...Object.values(booleanParams)
     ])
     if (form.clientType === 'surge') {
@@ -139,6 +156,10 @@ export function useSubscription(defaultBackend = '') {
     form.udp = params.has('udp') ? params.get('udp') === 'true' : null
     form.tpl.surge.doh = params.get('surge.doh') === 'true'
     form.tpl.clash.doh = params.get('clash.doh') === 'true'
+    form.tpl.singbox.ipv6 = ['1', 'true'].includes(params.get('singbox.ipv6'))
+    //更新间隔按秒存储，回填为天数展示
+    form.interval = params.has('interval') ? Math.ceil(Number(params.get('interval')) / 86400) : ''
+    form.diyua = params.get('ua') || params.get('diyua') || ''
     form.new_name = params.get('new_name') === 'true'
 
     const customParams = Array.from(params.entries())
