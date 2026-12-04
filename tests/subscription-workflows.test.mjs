@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
+import { readFileSync } from 'node:fs'
 
 const server = await createServer({ server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom' })
 after(() => server.close())
@@ -156,6 +157,46 @@ test('rule UA is independent from the subscription UA', () => {
   const roundTrip = new URL(makeUrl(parsed.form, '2', [])).searchParams
   assert.equal(roundTrip.get('rule_ua'), 'RuleFetcher/1.0')
   assert.equal(roundTrip.get('ua'), 'SubFetcher/2.0')
+})
+
+const { UA_PRESETS, searchUaPresets } = await server.ssrLoadModule('/src/config/ua-presets.js')
+
+test('UA presets are usable as both subscription UA and rule UA', () => {
+  assert.ok(UA_PRESETS.length >= 10)
+  const values = UA_PRESETS.map(o => o.value)
+  assert.equal(new Set(values).size, values.length)
+  for (const { label, value } of UA_PRESETS) {
+    assert.ok(label && value, 'preset needs label and value')
+    assert.equal(value, value.trim(), 'preset value must not carry surrounding whitespace: ' + label)
+  }
+  const form = createSubscriptionForm()
+  Object.assign(form, { sourceSubUrl: 'ss://example', clientType: 'clash' })
+  const chrome = UA_PRESETS.find(o => o.label === 'Chrome').value
+  form.diyua = chrome
+  form.ruleUA = UA_PRESETS.find(o => o.label === 'Loon').value
+  const params = new URL(makeUrl(form, '2', [])).searchParams
+  assert.equal(params.get('ua'), chrome)
+  assert.equal(params.get('rule_ua'), 'Loon/991 CFNetwork/3896.100.1.1.1 Darwin/27.0.0')
+  const parsed = parseUrl(makeUrl(form, '2', []))
+  assert.equal(parsed.form.diyua, chrome)
+  assert.equal(parsed.form.ruleUA, form.ruleUA)
+})
+
+test('UA preset suggestions filter by name or value and page wires the same list to both fields', async () => {
+  assert.deepEqual(searchUaPresets(''), UA_PRESETS)
+  assert.deepEqual(searchUaPresets('  '), UA_PRESETS)
+  assert.equal(searchUaPresets('loon').length, 1)
+  assert.deepEqual(searchUaPresets('CLASH').map(o => o.label).sort(), ['Clash Party', 'FlClash', 'Sparkle', 'mihomo'])
+  assert.equal(searchUaPresets('Quantumult%20X')[0].label, 'Quantumult X')
+  assert.deepEqual(searchUaPresets('no-such-client'), [])
+
+  const vm = createPage()
+  const cbResults = []
+  vm.uaSearch('surge', r => cbResults.push(r))
+  assert.deepEqual(cbResults[0].map(o => o.label), ['Surge'])
+  const source = readFileSync(new URL('../src/views/Subconverter.vue', import.meta.url), 'utf8')
+  assert.equal(source.match(/v-model="form\.(diyua|ruleUA)"/g).length, 2)
+  assert.equal(source.match(/:fetch-suggestions="uaSearch"/g).length, 2)
 })
 
 test('rule UA is omitted when empty', () => {

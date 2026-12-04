@@ -54,10 +54,24 @@
                   <el-input v-model="form.filename" placeholder="返回的订阅文件名" />
                 </el-form-item>
                 <el-form-item label="订阅UA:">
-                  <el-input v-model="form.diyua" placeholder="设置后端获取订阅链接时所用的自定义 User-Agent，留空走后端全局配置" />
+                  <el-autocomplete style="width: 100%" v-model="form.diyua"
+                    :fetch-suggestions="uaSearch" :trigger-on-focus="true" popper-class="ua-preset-popper"
+                    placeholder="选择预设或手动输入 User-Agent，留空走后端全局配置">
+                    <template #default="{ item }">
+                      <div>{{ item.label }}</div>
+                      <div class="ua-preset-value">{{ item.value }}</div>
+                    </template>
+                  </el-autocomplete>
                 </el-form-item>
                 <el-form-item label="规则UA:">
-                  <el-input v-model="form.ruleUA" placeholder="设置后端获取规则、远程配置、模板时所用的自定义 User-Agent，与订阅UA相互独立，留空走后端全局配置" />
+                  <el-autocomplete style="width: 100%" v-model="form.ruleUA"
+                    :fetch-suggestions="uaSearch" :trigger-on-focus="true" popper-class="ua-preset-popper"
+                    placeholder="选择预设或手动输入 User-Agent，与订阅UA相互独立，留空走后端全局配置">
+                    <template #default="{ item }">
+                      <div>{{ item.label }}</div>
+                      <div class="ua-preset-value">{{ item.value }}</div>
+                    </template>
+                  </el-autocomplete>
                 </el-form-item>
                 <el-form-item label="远程设备:">
                   <el-input v-model="form.devid" placeholder="用于设置 QuantumultX 的远程设备 ID" />
@@ -270,6 +284,7 @@ import {
 import { CONSTANTS } from '@/config/constants';
 import { CLIENT_TYPES } from '@/config/client-types';
 import { REMOTE_CONFIGS } from '@/config/remote-configs';
+import { searchUaPresets } from '@/config/ua-presets';
 
 // 导入Composables
 import { useSubscriptionForm, addCustomParam, saveSubUrl as saveSubscriptionUrl } from '@/composables/useSubscriptionForm';
@@ -571,6 +586,10 @@ export default {
       this.form.remoteConfig = normalizeRemoteConfigUrl(value);
     },
 
+    uaSearch(queryString, cb) {
+      cb(searchUaPresets(queryString).map(o => ({ ...o })));
+    },
+
     backendSearchSuggestions(queryString, backends) {
       if (queryString) {
         return backends.filter(backend => {
@@ -610,6 +629,16 @@ export default {
   }
 };
 </script>
+
+<style>
+/* 下拉面板挂在 body 下，scoped 样式管不到 */
+.ua-preset-popper .ua-preset-value {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--el-text-color-secondary);
+  word-break: break-all;
+}
+</style>
 
 <style scoped>
 /* el-form-item__content 在 Element Plus 中是 flex 容器，text-align 无法居中按钮 */
