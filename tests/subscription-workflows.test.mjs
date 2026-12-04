@@ -135,8 +135,21 @@ test('SingBox-IPV6 only applies to singbox target and defaults land in generated
   singForm.tpl.singbox.ipv6 = true
   const params = new URL(makeUrl(singForm, '2', [])).searchParams
   assert.equal(params.get('singbox.ipv6'), '1')
-  assert.equal(params.get('ua'), 'clash.meta/1.19.0')
+  assert.equal(params.has('ua'), false)
   assert.equal(params.get('diydns'), 'true')
+})
+
+test('subscription UA has no default so the field is visibly optional', () => {
+  assert.equal(createSubscriptionForm().diyua, '')
+  const form = createSubscriptionForm()
+  Object.assign(form, { sourceSubUrl: 'ss://example', clientType: 'clash' })
+  const params = new URL(makeUrl(form, '2', [])).searchParams
+  assert.equal(params.has('ua'), false)
+  assert.equal(parseUrl(makeUrl(form, '2', [])).form.diyua, '')
+  form.diyua = '   '
+  assert.equal(new URL(makeUrl(form, '2', [])).searchParams.has('ua'), false)
+  form.diyua = 'clash.meta/1.19.34'
+  assert.equal(new URL(makeUrl(form, '2', [])).searchParams.get('ua'), 'clash.meta/1.19.34')
 })
 
 test('legacy diyua parameter imports as the custom UA field', () => {
@@ -149,7 +162,7 @@ test('rule UA is independent from the subscription UA', () => {
   Object.assign(form, { sourceSubUrl: 'ss://example', clientType: 'clash', ruleUA: 'RuleFetcher/1.0' })
   const params = new URL(makeUrl(form, '2', [])).searchParams
   assert.equal(params.get('rule_ua'), 'RuleFetcher/1.0')
-  assert.equal(params.get('ua'), 'clash.meta/1.19.0')
+  assert.equal(params.has('ua'), false)
   const parsed = parseUrl(importedUrl + '&ua=SubFetcher%2F2.0&rule_ua=RuleFetcher%2F1.0')
   assert.equal(parsed.success, true)
   assert.equal(parsed.form.diyua, 'SubFetcher/2.0')

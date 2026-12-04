@@ -58,8 +58,8 @@ export function createSubscriptionForm() {
     appendType: false,
     insert: false,
     new_name: true,
-    //订阅 UA：后端拉取订阅源时使用，空串则走后端全局配置
-    diyua: 'clash.meta/1.19.0',
+    //订阅 UA：后端拉取订阅源时使用；默认留空不带参，走后端全局配置——有默认值时使用者看不出这是个可选项
+    diyua: '',
     //规则 UA：后端拉取规则/远程配置/模板/脚本时使用，空串则走后端全局配置
     ruleUA: '',
     devid: '',
