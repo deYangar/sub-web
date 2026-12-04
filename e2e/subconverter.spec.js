@@ -107,7 +107,7 @@ test('上传远程配置并复制配置链接', async ({ page }) => {
   await expect(dialog).toBeHidden()
   expect(content).toBe('[custom]\nenable_rule_generator=true')
   expect(await clipboard(page)).toBe('https://cfg.example/e2e.ini')
-  await expect(page.locator('.el-form-item', { hasText: '远程配置:' })).toContainText('https://cfg.example/e2e.ini')
+  await expect(linkInput(page, '远程配置:')).toHaveValue('https://cfg.example/e2e.ini')
 })
 
 test('切换基础模式隐藏进阶选项', async ({ page }) => {
