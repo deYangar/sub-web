@@ -143,6 +143,27 @@ test('legacy diyua parameter imports as the custom UA field', () => {
   assert.equal(form.diyua, 'sing-box/1.9.0')
 })
 
+test('rule UA is independent from the subscription UA', () => {
+  const form = createSubscriptionForm()
+  Object.assign(form, { sourceSubUrl: 'ss://example', clientType: 'clash', ruleUA: 'RuleFetcher/1.0' })
+  const params = new URL(makeUrl(form, '2', [])).searchParams
+  assert.equal(params.get('rule_ua'), 'RuleFetcher/1.0')
+  assert.equal(params.get('ua'), 'clash.meta/1.19.0')
+  const parsed = parseUrl(importedUrl + '&ua=SubFetcher%2F2.0&rule_ua=RuleFetcher%2F1.0')
+  assert.equal(parsed.success, true)
+  assert.equal(parsed.form.diyua, 'SubFetcher/2.0')
+  assert.equal(parsed.form.ruleUA, 'RuleFetcher/1.0')
+  const roundTrip = new URL(makeUrl(parsed.form, '2', [])).searchParams
+  assert.equal(roundTrip.get('rule_ua'), 'RuleFetcher/1.0')
+  assert.equal(roundTrip.get('ua'), 'SubFetcher/2.0')
+})
+
+test('rule UA is omitted when empty', () => {
+  const form = createSubscriptionForm()
+  Object.assign(form, { sourceSubUrl: 'ss://example', clientType: 'clash' })
+  assert.equal(new URL(makeUrl(form, '2', [])).searchParams.has('rule_ua'), false)
+})
+
 test('basic generation includes only source, target, version, and insert', () => {
   const form = createSubscriptionForm()
   Object.assign(form, { sourceSubUrl: 'ss://example', clientType: 'surge&ver=4', udp: true, remoteConfig: 'https://config.example/' })

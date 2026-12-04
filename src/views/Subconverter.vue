@@ -53,8 +53,11 @@
                 <el-form-item label="FileName:">
                   <el-input v-model="form.filename" placeholder="返回的订阅文件名" />
                 </el-form-item>
-                <el-form-item label="自定义UA:">
+                <el-form-item label="订阅UA:">
                   <el-input v-model="form.diyua" placeholder="设置后端获取订阅链接时所用的自定义 User-Agent，留空走后端全局配置" />
+                </el-form-item>
+                <el-form-item label="规则UA:">
+                  <el-input v-model="form.ruleUA" placeholder="设置后端获取规则、远程配置、模板时所用的自定义 User-Agent，与订阅UA相互独立，留空走后端全局配置" />
                 </el-form-item>
                 <el-form-item label="远程设备:">
                   <el-input v-model="form.devid" placeholder="用于设置 QuantumultX 的远程设备 ID" />

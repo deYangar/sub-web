@@ -19,7 +19,9 @@ const stringParams = {
   excludeRemarks: 'exclude',
   includeRemarks: 'include',
   filename: 'filename',
-  devid: 'dev_id'
+  devid: 'dev_id',
+  //规则 UA 与订阅 UA（diyua）相互独立：规则 UA 管规则/远程配置/模板/脚本的拉取
+  ruleUA: 'rule_ua'
 }
 
 const booleanParams = {
@@ -56,8 +58,10 @@ export function createSubscriptionForm() {
     appendType: false,
     insert: false,
     new_name: true,
-    //自定义 UA：后端拉取订阅源时使用，空串则走后端全局配置
+    //订阅 UA：后端拉取订阅源时使用，空串则走后端全局配置
     diyua: 'clash.meta/1.19.0',
+    //规则 UA：后端拉取规则/远程配置/模板/脚本时使用，空串则走后端全局配置
+    ruleUA: '',
     devid: '',
     interval: '',
     xudp: false,
@@ -136,7 +140,7 @@ export function useSubscription(defaultBackend = '') {
     form.customBackend = url.origin + url.pathname + '?'
     const knownParams = new Set([
       'target', 'url', 'insert', 'append_type', 'udp', 'surge.doh', 'clash.doh', 'new_name', 'singbox.ipv6',
-      'ua', 'diyua', 'interval',
+      'ua', 'diyua', 'rule_ua', 'interval',
       ...Object.values(stringParams), ...Object.values(booleanParams)
     ])
     if (form.clientType === 'surge') {
