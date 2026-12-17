@@ -135,9 +135,6 @@
                         <el-checkbox v-model="form.tls13">开启TLS_1.3</el-checkbox>
                       </el-row>
                       <el-row>
-                        <el-checkbox v-model="form.diydns">开启私有化DNS</el-checkbox>
-                      </el-row>
-                      <el-row>
                         <el-checkbox v-model="form.new_name">Clash新字段名</el-checkbox>
                       </el-row>
                     </el-popover>
@@ -145,12 +142,6 @@
                       <template #reference>
                         <el-button style="margin-left: 10px">定制功能</el-button>
                       </template>
-                      <el-row>
-                        <el-checkbox v-model="form.tpl.surge.doh">Surge.DoH</el-checkbox>
-                      </el-row>
-                      <el-row>
-                        <el-checkbox v-model="form.tpl.clash.doh">Clash.DoH</el-checkbox>
-                      </el-row>
                       <el-row>
                         <el-checkbox v-model="form.tpl.singbox.ipv6">SingBox-IPV6</el-checkbox>
                       </el-row>

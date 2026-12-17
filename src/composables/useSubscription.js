@@ -33,9 +33,11 @@ const booleanParams = {
   expand: 'expand',
   sort: 'sort',
   xudp: 'xudp',
-  tls13: 'tls13',
-  diydns: 'diydns'
+  tls13: 'tls13'
 }
+
+//后端从未读取过的参数：界面已摘掉，导入老链接时静默丢弃，不回传也不落进自定义参数
+const droppedParams = ['diydns', 'surge.doh', 'clash.doh']
 
 export function createSubscriptionForm() {
   return {
@@ -66,10 +68,7 @@ export function createSubscriptionForm() {
     interval: '',
     xudp: false,
     tls13: false,
-    diydns: true,
     tpl: {
-      surge: { doh: false },
-      clash: { doh: false },
       singbox: { ipv6: false }
     }
   }
@@ -101,11 +100,7 @@ export function useSubscription(defaultBackend = '') {
         params.set(param, form[field])
       }
       if (form.udp !== null) params.set('udp', form.udp)
-      if (form.tpl.surge.doh) params.set('surge.doh', true)
-      if (target === 'clash') {
-        if (form.tpl.clash.doh) params.set('clash.doh', true)
-        params.set('new_name', form.new_name)
-      }
+      if (target === 'clash') params.set('new_name', form.new_name)
       if (target === 'singbox' && form.tpl.singbox.ipv6) params.set('singbox.ipv6', '1')
       //更新间隔按天填写，后端按秒接收
       if (form.interval !== '' && !isNaN(Number(form.interval))) params.set('interval', Math.ceil(Number(form.interval) * 86400))
@@ -139,8 +134,8 @@ export function useSubscription(defaultBackend = '') {
 
     form.customBackend = url.origin + url.pathname + '?'
     const knownParams = new Set([
-      'target', 'url', 'insert', 'append_type', 'udp', 'surge.doh', 'clash.doh', 'new_name', 'singbox.ipv6',
-      'ua', 'diyua', 'rule_ua', 'interval',
+      'target', 'url', 'insert', 'append_type', 'udp', 'new_name', 'singbox.ipv6',
+      'ua', 'diyua', 'rule_ua', 'interval', ...droppedParams,
       ...Object.values(stringParams), ...Object.values(booleanParams)
     ])
     if (form.clientType === 'surge') {
@@ -158,8 +153,6 @@ export function useSubscription(defaultBackend = '') {
     form.insert = params.get('insert') === 'true'
     form.appendType = params.get('append_type') === 'true'
     form.udp = params.has('udp') ? params.get('udp') === 'true' : null
-    form.tpl.surge.doh = params.get('surge.doh') === 'true'
-    form.tpl.clash.doh = params.get('clash.doh') === 'true'
     form.tpl.singbox.ipv6 = ['1', 'true'].includes(params.get('singbox.ipv6'))
     //更新间隔按秒存储，回填为天数展示
     form.interval = params.has('interval') ? Math.ceil(Number(params.get('interval')) / 86400) : ''

@@ -91,7 +91,6 @@ test('round trip preserves Surge version, filters, explicit booleans, and repeat
     udp: false,
     insert: true
   })
-  form.tpl.surge.doh = true
   const customParams = [{ name: 'extra', value: 'a+b' }, { name: 'extra', value: '' }]
   const url = makeUrl(form, '2', customParams)
   assert.equal(new URL(url).searchParams.get('url'), 'https://source.example/A?a=1&b=2|ss://example')
@@ -101,24 +100,44 @@ test('round trip preserves Surge version, filters, explicit booleans, and repeat
   for (const field of ['remoteConfig', 'excludeRemarks', 'includeRemarks', 'filename', 'emoji', 'scv', 'expand', 'udp', 'insert']) {
     assert.equal(result.form[field], form[field], field)
   }
-  assert.equal(result.form.tpl.surge.doh, true)
   assert.deepEqual(result.customParams, customParams)
   assert.equal(makeUrl(result.form, '2', result.customParams), url)
 })
 
-test('Clash template flags and legacy names survive a round trip', () => {
-  const result = parseUrl(importedUrl + '&clash.doh=true&new_name=false')
+test('Clash new field name survives a round trip', () => {
+  const result = parseUrl(importedUrl + '&new_name=false')
   const output = new URL(makeUrl(result.form, '2', []))
-  assert.equal(output.searchParams.get('clash.doh'), 'true')
   assert.equal(output.searchParams.get('new_name'), 'false')
 })
 
+test('parameters the backend never reads are not generated and are dropped on import', () => {
+  const dead = ['diydns', 'surge.doh', 'clash.doh']
+  for (const clientType of ['clash', 'surge&ver=4', 'singbox']) {
+    const form = createSubscriptionForm()
+    Object.assign(form, { sourceSubUrl: 'ss://example', clientType })
+    const params = new URL(makeUrl(form, '2', [])).searchParams
+    for (const name of dead) assert.equal(params.has(name), false, name + ' must not be generated for ' + clientType)
+  }
+
+  //老链接里带着它们：不回传，也不能被当成自定义参数原样带回来
+  const result = parseUrl(importedUrl + '&diydns=true&surge.doh=true&clash.doh=true&extra=keep')
+  assert.equal(result.success, true)
+  assert.deepEqual(result.customParams, [{ name: 'extra', value: 'keep' }])
+  const output = new URL(makeUrl(result.form, '2', result.customParams)).searchParams
+  for (const name of dead) assert.equal(output.has(name), false, name + ' must be dropped on import')
+  assert.equal(output.get('extra'), 'keep')
+
+  const source = readFileSync(new URL('../src/views/Subconverter.vue', import.meta.url), 'utf8')
+  for (const text of ['diydns', 'surge.doh', 'clash.doh', '开启私有化DNS', 'Surge.DoH', 'Clash.DoH']) {
+    assert.equal(source.includes(text), false, 'option must be removed from the page: ' + text)
+  }
+})
+
 test('new switches and fields survive a round trip', () => {
-  const result = parseUrl(importedUrl + '&xudp=true&tls13=true&diydns=false&dev_id=dev123&interval=172800&ua=clash.meta%2F1.19.0')
+  const result = parseUrl(importedUrl + '&xudp=true&tls13=true&dev_id=dev123&interval=172800&ua=clash.meta%2F1.19.0')
   const output = new URL(makeUrl(result.form, '2', []))
   assert.equal(output.searchParams.get('xudp'), 'true')
   assert.equal(output.searchParams.get('tls13'), 'true')
-  assert.equal(output.searchParams.get('diydns'), 'false')
   assert.equal(output.searchParams.get('dev_id'), 'dev123')
   assert.equal(output.searchParams.get('interval'), '172800')
   assert.equal(output.searchParams.get('ua'), 'clash.meta/1.19.0')
@@ -136,7 +155,7 @@ test('SingBox-IPV6 only applies to singbox target and defaults land in generated
   const params = new URL(makeUrl(singForm, '2', [])).searchParams
   assert.equal(params.get('singbox.ipv6'), '1')
   assert.equal(params.has('ua'), false)
-  assert.equal(params.get('diydns'), 'true')
+  assert.equal(params.has('diydns'), false)
 })
 
 test('subscription UA has no default so the field is visibly optional', () => {
@@ -233,8 +252,8 @@ test('missing boolean options preserve import semantics and text fields remain s
   assert.equal(form.new_name, false)
   assert.equal(form.remoteConfig, '')
   const other = parseUrl(importedUrl).form
-  form.tpl.clash.doh = true
-  assert.equal(other.tpl.clash.doh, false)
+  form.tpl.singbox.ipv6 = true
+  assert.equal(other.tpl.singbox.ipv6, false)
 })
 
 test('invalid import never replaces form or custom parameter state', async () => {
