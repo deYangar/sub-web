@@ -12,6 +12,7 @@ const { useGeneratedLinks } = await server.ssrLoadModule('/src/composables/useGe
 const { ConfigUploadService } = await server.ssrLoadModule('/src/services/configUploadService.js')
 const { ShortUrlService } = await server.ssrLoadModule('/src/services/shortUrlService.js')
 const { makeUrl, parseUrl } = useSubscription('https://default.example/sub?')
+const { CLIENT_TYPES } = await server.ssrLoadModule('/src/config/client-types.js')
 
 
 function createPage() {
@@ -141,6 +142,33 @@ test('new switches and fields survive a round trip', () => {
   assert.equal(output.searchParams.get('dev_id'), 'dev123')
   assert.equal(output.searchParams.get('interval'), '172800')
   assert.equal(output.searchParams.get('ua'), 'clash.meta/1.19.0')
+})
+
+test('update interval is only sent for formats the backend writes it into', () => {
+  //后端实测：Clash 系走响应头，Surge / Surfboard 走文件首行的托管头，其余格式完全不体现
+  const supported = ['Clash', 'ClashR', 'Surge', 'Surge3', 'Surfboard']
+  assert.deepEqual(Object.keys(CLIENT_TYPES).sort(), [...supported, 'Loon', 'Mellow', 'Quantumult', 'QuantumultX', 'V2Ray', 'singbox', 'ss', 'ssd', 'ssr', 'sssub', 'Trojan'].sort())
+
+  const vm = createPage()
+  for (const [label, clientType] of Object.entries(CLIENT_TYPES)) {
+    vm.form.clientType = clientType
+    vm.form.interval = '2'
+    const expects = supported.includes(label)
+    assert.equal(vm.updateIntervalSupported, expects, label)
+    const params = new URL(vm.makeUrl(vm.form, '2', [])).searchParams
+    assert.equal(params.has('interval'), expects, label + ' interval')
+    if (expects) assert.equal(params.get('interval'), '172800')
+  }
+
+  //切换到不支持的格式后，之前填的间隔留在表单里但不进链接；切回来照常发出
+  vm.form.clientType = 'singbox'
+  vm.form.interval = '3'
+  assert.equal(new URL(vm.makeUrl(vm.form, '2', [])).searchParams.has('interval'), false)
+  vm.form.clientType = 'clash'
+  assert.equal(new URL(vm.makeUrl(vm.form, '2', [])).searchParams.get('interval'), '259200')
+
+  const source = readFileSync(new URL('../src/views/Subconverter.vue', import.meta.url), 'utf8')
+  assert.equal(source.includes(':disabled="!updateIntervalSupported"'), true)
 })
 
 test('SingBox-IPV6 only applies to singbox target and defaults land in generated links', () => {

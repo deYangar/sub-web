@@ -39,6 +39,9 @@ const booleanParams = {
 //后端从未读取过的参数：界面已摘掉，导入老链接时静默丢弃，不回传也不落进自定义参数
 const droppedParams = ['diydns', 'surge.doh', 'clash.doh']
 
+//后端只给这几种格式写更新间隔：Clash 系走响应头 profile-update-interval，Surge / Surfboard 走文件首行的托管头
+const intervalTargets = new Set(['clash', 'clashr', 'surge', 'surfboard'])
+
 export function createSubscriptionForm() {
   return {
     sourceSubUrl: '',
@@ -74,6 +77,11 @@ export function createSubscriptionForm() {
   }
 }
 
+/** 目标格式是否支持更新间隔；clientType 形如 "surge&ver=4"。 */
+export function supportsUpdateInterval(clientType) {
+  return intervalTargets.has(String(clientType || '').split('&ver=')[0])
+}
+
 /** 生成和解析共享参数规则；解析成功前不修改调用方的表单。 */
 export function useSubscription(defaultBackend = '') {
   const makeUrl = (form, advanced, customParams = []) => {
@@ -102,8 +110,8 @@ export function useSubscription(defaultBackend = '') {
       if (form.udp !== null) params.set('udp', form.udp)
       if (target === 'clash') params.set('new_name', form.new_name)
       if (target === 'singbox' && form.tpl.singbox.ipv6) params.set('singbox.ipv6', '1')
-      //更新间隔按天填写，后端按秒接收
-      if (form.interval !== '' && !isNaN(Number(form.interval))) params.set('interval', Math.ceil(Number(form.interval) * 86400))
+      //更新间隔按天填写，后端按秒接收；目标格式不认的就不发
+      if (supportsUpdateInterval(form.clientType) && form.interval !== '' && !isNaN(Number(form.interval))) params.set('interval', Math.ceil(Number(form.interval) * 86400))
       if (form.diyua.trim()) params.set('ua', form.diyua.trim())
       for (const { name, value } of customParams) {
         if (name && value !== null && value !== undefined) params.append(name, value)

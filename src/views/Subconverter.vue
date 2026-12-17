@@ -77,7 +77,8 @@
                   <el-input v-model="form.devid" placeholder="用于设置 QuantumultX 的远程设备 ID" />
                 </el-form-item>
                 <el-form-item label="更新间隔:">
-                  <el-input v-model="form.interval" placeholder="托管配置更新间隔，单位为天" />
+                  <el-input v-model="form.interval" :disabled="!updateIntervalSupported"
+                    :placeholder="updateIntervalSupported ? '托管配置更新间隔，单位为天' : '仅 Clash / Surge 系格式支持'" />
                 </el-form-item>
 
                 <el-form-item v-for="(param, i) in customParams" :key="i">
@@ -279,7 +280,7 @@ import { searchUaPresets } from '@/config/ua-presets';
 
 // 导入Composables
 import { useSubscriptionForm, addCustomParam, saveSubUrl as saveSubscriptionUrl } from '@/composables/useSubscriptionForm';
-import { useSubscription, normalizeRemoteConfigUrl } from '@/composables/useSubscription';
+import { useSubscription, normalizeRemoteConfigUrl, supportsUpdateInterval } from '@/composables/useSubscription';
 import { useGeneratedLinks } from '@/composables/useGeneratedLinks'
 
 // 导入工具函数
@@ -335,6 +336,10 @@ export default {
     };
   },
   computed: {
+    updateIntervalSupported() {
+      return supportsUpdateInterval(this.form.clientType)
+    },
+
     // 图标组件经 computed 暴露，避免放入 data 被转换为响应式对象
     Connection() {
       return Connection;
